@@ -1,0 +1,10 @@
+[build]
+  command = "npm run build"
+  publish = ".next"
+
+[build.environment]
+  NODE_VERSION = "22"
+
+# The official Next.js runtime handles SSR, route handlers and server actions on Netlify.
+[[plugins]]
+  package = "@netlify/plugin-nextjs"
