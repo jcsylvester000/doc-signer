@@ -12,9 +12,11 @@ export default async function SubmissionDetailPage({ params }: { params: Promise
   const submission = await store.findSubmission(id);
   if (!submission || submission.account_id !== user.account_id) notFound();
 
-  const template = await store.findTemplate(submission.template_id);
-  const submitters = await store.submittersFor(submission.id);
-  const rawEvents = await store.eventsFor(submission.id);
+  const [template, submitters, rawEvents] = await Promise.all([
+    store.findTemplate(submission.template_id),
+    store.submittersFor(submission.id),
+    store.eventsFor(submission.id),
+  ]);
   const orderIndex = Object.fromEntries((template?.submitters ?? []).map((s, i) => [s.uuid, i]));
 
   const signers = submitters.map((s) => ({

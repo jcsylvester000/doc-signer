@@ -46,6 +46,13 @@ export class MemoryRepo implements Repo {
 
   async createSession(s: Session) { db.sessions.push(s); persist(); return s; }
   async findSession(token: string) { return db.sessions.find((s) => s.token === token); }
+  async findSessionWithUser(token: string) {
+    const session = db.sessions.find((s) => s.token === token);
+    if (!session) return undefined;
+    const user = db.users.find((u) => u.id === session.user_id);
+    if (!user) return undefined;
+    return { session, user };
+  }
   async deleteSession(token: string) { const i = db.sessions.findIndex((s) => s.token === token); if (i >= 0) { db.sessions.splice(i, 1); persist(); } }
 
   async createTemplate(t: Template) { db.templates.push(t); persist(); return t; }
@@ -63,6 +70,10 @@ export class MemoryRepo implements Repo {
 
   async createSubmitter(s: Submitter) { db.submitters.push(s); persist(); return s; }
   async submittersFor(submissionId: string) { return db.submitters.filter((s) => s.submission_id === submissionId).sort((a, b) => a.order - b.order); }
+  async submittersForAccount(accountId: string) {
+    const ids = new Set(db.submissions.filter((s) => s.account_id === accountId).map((s) => s.id));
+    return db.submitters.filter((s) => ids.has(s.submission_id));
+  }
   async findSubmitterBySlug(slug: string) { return db.submitters.find((s) => s.slug === slug); }
   async findSubmitter(id: string) { return db.submitters.find((s) => s.id === id); }
   async updateSubmitter(id: string, patch: Partial<Submitter>) { const s = db.submitters.find((x) => x.id === id); if (!s) return undefined; Object.assign(s, patch); persist(); return s; }

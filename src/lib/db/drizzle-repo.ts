@@ -35,6 +35,11 @@ export class DrizzleRepo implements Repo {
 
   async createSession(s: Session) { await this.db.insert(t.sessions).values(s); return s; }
   async findSession(token: string) { return (await this.db.select().from(t.sessions).where(eq(t.sessions.token, token)).limit(1))[0] as Session | undefined; }
+  async findSessionWithUser(token: string) {
+    const rows = await this.db.select().from(t.sessions).innerJoin(t.users, eq(t.sessions.user_id, t.users.id)).where(eq(t.sessions.token, token)).limit(1);
+    if (!rows[0]) return undefined;
+    return { session: rows[0].sessions as Session, user: rows[0].users as User };
+  }
   async deleteSession(token: string) { await this.db.delete(t.sessions).where(eq(t.sessions.token, token)); }
 
   async createTemplate(tm: Template) { await this.db.insert(t.templates).values(tm); return tm; }
@@ -52,6 +57,10 @@ export class DrizzleRepo implements Repo {
 
   async createSubmitter(s: Submitter) { await this.db.insert(t.submitters).values(s); return s; }
   async submittersFor(submissionId: string) { return (await this.db.select().from(t.submitters).where(eq(t.submitters.submission_id, submissionId)).orderBy(asc(t.submitters.order))) as unknown as Submitter[]; }
+  async submittersForAccount(accountId: string) {
+    const rows = await this.db.select().from(t.submitters).innerJoin(t.submissions, eq(t.submitters.submission_id, t.submissions.id)).where(eq(t.submissions.account_id, accountId));
+    return rows.map((r) => r.submitters) as unknown as Submitter[];
+  }
   async findSubmitterBySlug(slug: string) { return (await this.db.select().from(t.submitters).where(eq(t.submitters.slug, slug)).limit(1))[0] as unknown as Submitter | undefined; }
   async findSubmitter(id: string) { return (await this.db.select().from(t.submitters).where(eq(t.submitters.id, id)).limit(1))[0] as unknown as Submitter | undefined; }
   async updateSubmitter(id: string, patch: Partial<Submitter>) { const r = await this.db.update(t.submitters).set(clean(patch)).where(eq(t.submitters.id, id)).returning(); return r[0] as unknown as Submitter | undefined; }

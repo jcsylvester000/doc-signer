@@ -38,3 +38,17 @@ for (const f of files) {
   console.log(`Applied ${f}`);
 }
 console.log(`Migration complete. statements applied: ${applied}, skipped(existing): ${skipped}`);
+
+// Seed a demo user (idempotent) so the demo login works in Postgres mode.
+import bcrypt from "bcryptjs";
+import crypto from "crypto";
+const existing = await sql.query(`select 1 from users where email=$1 limit 1`, ["demo@docsigner.local"]);
+if (existing.length === 0) {
+  const accId = crypto.randomUUID(), userId = crypto.randomUUID(), now = new Date().toISOString();
+  await sql.query(`insert into accounts (id,name,locale,timezone,created_at) values ($1,'Demo Workspace','en','UTC',$2)`, [accId, now]);
+  await sql.query(`insert into users (id,account_id,email,password_hash,first_name,last_name,role,created_at) values ($1,$2,'demo@docsigner.local',$3,'Demo','User','admin',$4)`,
+    [userId, accId, bcrypt.hashSync("password", 10), now]);
+  console.log("Seeded demo user: demo@docsigner.local / password");
+} else {
+  console.log("Demo user already exists — skipping seed.");
+}

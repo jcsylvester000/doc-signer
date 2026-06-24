@@ -15,7 +15,11 @@ function pick(): Repo {
 
 export const store: Repo = g.__docsigner_repo ?? (g.__docsigner_repo = pick());
 
-// Idempotent demo seed (no-op once a user exists).
-store.ensureSeed().catch((e) => console.warn("[store] seed skipped:", e?.message ?? e));
+// Auto-seed the demo user only for the in-memory backend (local dev).
+// In Postgres mode, seeding runs once via `npm run db:setup`-style flows / first register,
+// so we avoid a DB round-trip on every serverless cold start.
+if (!process.env.DATABASE_URL) {
+  store.ensureSeed().catch((e) => console.warn("[store] seed skipped:", e?.message ?? e));
+}
 
 export const usingPostgres = !!process.env.DATABASE_URL;

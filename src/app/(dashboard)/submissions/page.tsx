@@ -13,9 +13,13 @@ export default async function SubmissionsPage({ searchParams }: { searchParams: 
   if (!user) redirect("/login");
   const { q, status } = await searchParams;
 
-  const raw = await store.listSubmissions(user.account_id);
-  const subsByList = await Promise.all(raw.map((s) => store.submittersFor(s.id)));
-  let rows = raw.map((s, i) => ({ s, subs: subsByList[i], st: statusFrom(s, subsByList[i]) }));
+  const [raw, allSubs] = await Promise.all([
+    store.listSubmissions(user.account_id),
+    store.submittersForAccount(user.account_id),
+  ]);
+  const byId: Record<string, typeof allSubs> = {};
+  for (const sm of allSubs) (byId[sm.submission_id] ||= []).push(sm);
+  let rows = raw.map((s) => { const subs = byId[s.id] ?? []; return { s, subs, st: statusFrom(s, subs) }; });
 
   if (status && status !== "all") rows = rows.filter((r) => r.st === status);
   if (q) {

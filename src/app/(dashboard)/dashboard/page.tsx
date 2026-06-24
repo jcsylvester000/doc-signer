@@ -10,9 +10,14 @@ import { FileText, Send, CheckCircle2, Clock, Plus, TrendingUp } from "lucide-re
 export default async function DashboardPage() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const templates = await store.listTemplates(user.account_id);
-  const submissions = await store.listSubmissions(user.account_id);
-  const subsByList = await Promise.all(submissions.map((s) => store.submittersFor(s.id)));
+  const [templates, submissions, allSubs] = await Promise.all([
+    store.listTemplates(user.account_id),
+    store.listSubmissions(user.account_id),
+    store.submittersForAccount(user.account_id),
+  ]);
+  const byId: Record<string, typeof allSubs> = {};
+  for (const sm of allSubs) (byId[sm.submission_id] ||= []).push(sm);
+  const subsByList = submissions.map((s) => byId[s.id] ?? []);
   const statuses = submissions.map((s, i) => statusFrom(s, subsByList[i]));
   const completed = statuses.filter((s) => s === "completed").length;
   const pending = statuses.filter((s) => s === "pending").length;

@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
 import { store } from "./store";
@@ -34,18 +35,19 @@ export async function destroySession(): Promise<void> {
   jar.delete(SESSION_COOKIE);
 }
 
-export async function getCurrentUser(): Promise<User | null> {
+// Deduped per request: layout + page + actions share one session+user lookup (single SQL join).
+export const getCurrentUser = cache(async (): Promise<User | null> => {
   const jar = await cookies();
   const t = jar.get(SESSION_COOKIE)?.value;
   if (!t) return null;
-  const session = await store.findSession(t);
-  if (!session) return null;
-  if (new Date(session.expires_at) < new Date()) {
-    await store.deleteSession(t);
+  const row = await store.findSessionWithUser(t);
+  if (!row) return null;
+  if (new Date(row.session.expires_at) < new Date()) {
+    store.deleteSession(t).catch(() => {});
     return null;
   }
-  return (await store.findUser(session.user_id)) ?? null;
-}
+  return row.user;
+});
 
 export async function requireUser(): Promise<User> {
   const u = await getCurrentUser();

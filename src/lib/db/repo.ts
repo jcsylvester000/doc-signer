@@ -18,6 +18,7 @@ export interface Repo {
 
   createSession(s: Session): Promise<Session>;
   findSession(token: string): Promise<Session | undefined>;
+  findSessionWithUser(token: string): Promise<{ session: Session; user: User } | undefined>;
   deleteSession(token: string): Promise<void>;
 
   createTemplate(t: Template): Promise<Template>;
@@ -35,6 +36,7 @@ export interface Repo {
 
   createSubmitter(s: Submitter): Promise<Submitter>;
   submittersFor(submissionId: string): Promise<Submitter[]>;
+  submittersForAccount(accountId: string): Promise<Submitter[]>;
   findSubmitterBySlug(slug: string): Promise<Submitter | undefined>;
   findSubmitter(id: string): Promise<Submitter | undefined>;
   updateSubmitter(id: string, patch: Partial<Submitter>): Promise<Submitter | undefined>;
